@@ -247,6 +247,7 @@
     }
 
     onData(b) {
+      if (!(b.length === 3 && b[0] === 0x06 && b[1] === 0xf0 && b[2] === 0x01)) dbg(`e3 notify [${hexBytes(b)}]`);
       if (b.length === 3 && b[0] === 0x06 && b[1] === 0xf0) {
         const w = this.ackWaiters.shift(); if (w) w(b); else this.acks.push(b);
       }
@@ -259,6 +260,7 @@
         if (start < 0) { this.statusBuf = this.statusBuf.slice(-1); return; }
         if (this.statusBuf.length - start < 32) { this.statusBuf = this.statusBuf.slice(start); return; }
         const s = LB.parseStatus(Uint8Array.from(this.statusBuf.slice(start, start + 32)));
+        dbg(`status type ${s.statusType} phase ${s.phase} err ${hexBytes([s.raw[8], s.raw[9]])} tape ${s.tapeMm}  [${hexBytes(s.raw)}]`);
         this.statusBuf = this.statusBuf.slice(start + 32);
         const w = this.statusWaiters.shift(); if (w) w(s); else this.statuses.push(s);
       }
@@ -289,8 +291,9 @@
           if (ack[2] !== 0x01) continue;
           await this.nextStatus(1500);
           this.writeSize = size;
+          dbg(`write size ${size}`);
           return;
-        } catch (e) { this.ackWaiters = []; this.statusWaiters = []; }
+        } catch (e) { dbg(`write size ${size} failed: ${e.message}`); this.ackWaiters = []; this.statusWaiters = []; }
       }
       this.writeSize = 20;
     }
@@ -313,16 +316,24 @@
 
     async print(job, onProgress) {
       this.statuses = [];
+      dbg(`sending job: ${job.length} bytes in packets of ${this.writeSize * 8 - 4}`);
       await this.write(job, onProgress);
+      dbg("job sent");
       for (;;) {
         const s = await this.nextStatus(60000);
         if (s.blocking.length || s.errorReport) throw new Error("Printer: " + (s.blocking.join(", ") || "error"));
-        if (s.completed) return s;
+        if (s.completed) { await this.reset(); return s; }
       }
     }
 
+    // What the Windows app sends after every print: clears the printer's receive state (64 x 00, ESC @).
+    async reset() {
+      try { await sleep(300); await this.write(Uint8Array.from([...new Array(64).fill(0), 0x1b, 0x40])); dbg("reset sent"); }
+      catch (e) { dbg("reset failed: " + e.message); }
+    }
+
     async disconnect() {
-      try { await this.write(Uint8Array.from([...new Array(64).fill(0), 0x1b, 0x40])); } catch (e) { /* ignore */ }
+      await this.reset();
       try { this.device.gatt.disconnect(); } catch (e) { /* ignore */ }
     }
   }
@@ -335,6 +346,17 @@
     });
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // Debug log (add ?debug to the address): every status block and step, with times.
+  const DEBUG = new URLSearchParams(location.search).has("debug");
+  const t0 = Date.now();
+  const hexBytes = b => Array.from(b, x => x.toString(16).padStart(2, "0")).join(" ");
+  function dbg(text) {
+    if (!DEBUG) return;
+    const el = document.getElementById("debug-log");
+    if (el) el.textContent += `${((Date.now() - t0) / 1000).toFixed(2).padStart(7)}  ${text}
+`;
+  }
 
   // ---------------------------------------------------------------- UI
   let printer = null, model = LB.modelByName(design.model), busy = false, strip = null;
@@ -505,6 +527,10 @@
 
     const supported = !!(navigator.bluetooth && window.isSecureContext);
     $("unsupported").hidden = supported;
+    if (DEBUG) {
+      $("debug").hidden = false;
+      $("copy-log").addEventListener("click", () => navigator.clipboard.writeText($("debug-log").textContent));
+    }
     $("connect").disabled = !supported;
     if (supported && navigator.bluetooth.getAvailability)
       navigator.bluetooth.getAvailability().then(ok => { if (!ok) status("Bluetooth is off or missing on this device.", "err"); });

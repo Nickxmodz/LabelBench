@@ -10,8 +10,8 @@ Service `a76eb9e0-f3ac-4990-84cf-3a94d2426b2b`:
 
 | Char | Properties | Use |
 |---|---|---|
-| `…e1` | read | encrypted path from the printer (not used) |
-| `…e2` | write | encrypted path to the printer (not used) |
+| `…e1` | read | not used |
+| `…e2` | write | not used |
 | `…e3` | write-without-response, notify | **data to the printer**, framed; acks come back here |
 | `…e4` | notify | **32-byte status blocks** from the printer |
 

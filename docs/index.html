@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LabelBench: label printing for Brother P-touch Bluetooth printers on Windows</title>
+<meta name="description" content="Free Windows app to design and print labels on Brother P-touch Bluetooth label printers. One file, no installer, no drivers. Not affiliated with Brother.">
+<meta property="og:title" content="LabelBench">
+<meta property="og:description" content="Design and print labels on P-touch Bluetooth printers from Windows. One file, no installer, no drivers.">
+<meta property="og:image" content="img/app.png">
+<style>
+  :root {
+    --ink: #1c1d21; --muted: #5d6070; --line: #e3e4ea; --bg: #f7f7f9; --card: #ffffff;
+    --accent: #2f5fd0; --accent-ink: #ffffff; --tape: #ffffff; --beta: #b85c00;
+    --radius: 10px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink); background: var(--bg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e9eaf0; --muted: #a3a6b5; --line: #2c2e36; --bg: #15161a; --card: #1d1f24; --accent: #6d95ff; --accent-ink: #0d1020; --beta: #ffb066; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; line-height: 1.55; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+
+  header { padding: 64px 0 40px; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+           color: var(--beta); border: 1px solid currentColor; border-radius: 999px; padding: 2px 10px; }
+  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; margin: 14px 0 12px; letter-spacing: -.02em; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: var(--radius); font-weight: 600; text-decoration: none; font-size: 17px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn.secondary { border: 1px solid var(--line); color: var(--ink); background: var(--card); }
+  .fine { font-size: 14px; color: var(--muted); }
+
+  .shot { margin-top: 8px; padding-bottom: 48px; }
+  .shot img { width: 100%; max-width: 760px; height: auto; display: block; border-radius: var(--radius);
+              box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 12px 40px rgba(0,0,0,.12); }
+
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 18px; letter-spacing: -.01em; }
+
+  .tapes { display: grid; gap: 18px; }
+  .tape { background: var(--tape); border-radius: 3px; padding: 10px 18px; width: fit-content; max-width: 100%;
+          box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 4px 14px rgba(0,0,0,.08); }
+  .tape img { display: block; width: auto; height: auto; max-width: 100%; max-height: 56px; image-rendering: pixelated; }
+  .tape.wide img { max-height: 88px; }
+  .table-scroll { overflow-x: auto; }
+  .tape-note { font-size: 14px; color: var(--muted); margin-top: 16px; }
+
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .feature { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; }
+  .feature p { margin: 0; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:not(:first-child), th { white-space: nowrap; }
+  .model { white-space: nowrap; }
+  .tested { color: #1c8a4a; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { .tested { color: #5fd38f; } }
+
+  ol.steps { padding-left: 22px; margin: 0; }
+  ol.steps li { margin-bottom: 10px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+
+  footer { padding: 36px 0 60px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <span class="badge">Beta</span>
+  <h1>LabelBench</h1>
+  <p class="lede">Design and print labels on Brother P-touch Bluetooth printers from Windows. One small app, no installer, no drivers, no account.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/Nickxmodz/LabelBench/releases/download/v0.1.0-beta/LabelBench.exe" data-goatcounter-click="download-v0.1.0-beta" data-goatcounter-title="Download LabelBench 0.1.0-beta">Download for Windows</a>
+    <a class="btn secondary" href="https://github.com/Nickxmodz/LabelBench" data-goatcounter-click="github">Source on GitHub</a>
+    <span class="fine">Version 0.1.0 beta · Windows 10 and 11 · free for personal use</span>
+  </div>
+</header>
+
+<div class="wrap shot">
+  <img src="img/app.png" alt="The LabelBench window: a text box, formatting tabs and a live preview of a 'Pantry' label with a house symbol and a box frame." width="908" height="649">
+</div>
+
+<section class="wrap">
+  <h2>What it prints</h2>
+  <div class="tapes">
+    <div class="tape"><img src="img/label-kitchen.png" alt="Label: fork and knife symbol, 'Kitchen'"></div>
+    <div class="tape"><img src="img/label-danger.png" alt="Label: white on black 'DANGER' with a warning sign and rounded frame"></div>
+    <div class="tape"><img src="img/label-boxes.png" alt="Three numbered labels in one strip: Box 01, Box 02, Box 03, with cut marks"></div>
+    <div class="tape wide"><img src="img/label-wifi.png" alt="Label: 'Guest Wi-Fi' with a QR code to join the network"></div>
+  </div>
+  <p class="tape-note">Previews from the app, actual print size. The last one is on 24 mm tape.</p>
+</section>
+
+<section class="wrap">
+  <h2>Features</h2>
+  <div class="features">
+    <div class="feature"><h3>Live preview</h3><p>See the label as it will print while you type, sized for the tape in your printer.</p></div>
+    <div class="feature"><h3>Symbols and emoji</h3><p>50+ built-in symbols, or type any emoji. Frames, outline text and white-on-black.</p></div>
+    <div class="feature"><h3>QR codes and barcodes</h3><p>QR codes (Wi-Fi, links, text) and Code 128 barcodes, next to your text.</p></div>
+    <div class="feature"><h3>Pictures</h3><p>Add a logo or photo; it's converted to crisp black and white.</p></div>
+    <div class="feature"><h3>Batches that save tape</h3><p>One label per line, copies, or numbered series (Box 01, Box 02…) print as one strip, so only the first label wastes the blank lead-in.</p></div>
+    <div class="feature"><h3>One file, nothing to install</h3><p>A single LabelBench.exe. No installer, no .NET to download, no printer drivers, no sign-in.</p></div>
+  </div>
+</section>
+
+<section class="wrap" id="printers">
+  <h2>Supported printers</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Model</th><th>Tapes</th><th>Cutter</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><span class="model">PT-N25BT</span></td><td>6–12 mm</td><td>manual</td><td class="tested">tested</td></tr>
+      <tr><td><span class="model">PT-P300BT</span>, <span class="model">PT-P320BT</span></td><td>3.5–12 mm</td><td>manual</td><td>untested</td></tr>
+      <tr><td><span class="model">PT-P710BT</span>, <span class="model">PT-P715eBT</span></td><td>3.5–24 mm</td><td>automatic</td><td>untested</td></tr>
+      <tr><td><span class="model">PT-E310BT</span>, <span class="model">PT-D460BT</span></td><td>3.5–18 mm</td><td>manual</td><td>untested</td></tr>
+      <tr><td><span class="model">PT-E560BT</span>, <span class="model">PT-E720BT</span>, <span class="model">PT-D610BT</span></td><td>3.5–24 mm</td><td>automatic</td><td>untested</td></tr>
+      <tr><td><span class="model">PT-P910BT</span>, <span class="model">PT-E920BT</span></td><td>3.5–36 mm</td><td>automatic</td><td>untested</td></tr>
+    </tbody>
+  </table></div>
+  <p class="fine">"Untested" models use the same printer commands and the app knows their print heads and tapes, but nobody has printed on one with LabelBench yet. Got one? <a href="https://github.com/Nickxmodz/LabelBench/issues" data-goatcounter-click="report">Tell us how it went</a>. Bluetooth only for now; USB and Wi-Fi aren't supported yet.</p>
+</section>
+
+<section class="wrap">
+  <h2>Getting started</h2>
+  <ol class="steps">
+    <li><strong>Download</strong> LabelBench.exe and run it. Windows may say the app is from an unknown publisher: choose <em>More info → Run anyway</em>.</li>
+    <li><strong>Turn the printer on</strong> and close the label app on your phone (the printer talks to one device at a time).</li>
+    <li>Click <strong>Printer…</strong>, pick your printer and click <strong>Use this printer</strong>.</li>
+    <li><strong>Type your label</strong> and click <strong>Print</strong>.</li>
+  </ol>
+</section>
+
+<section class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Why does Windows warn me when I run it?</summary><p>The app isn't signed with a paid code-signing certificate yet, so Windows SmartScreen doesn't recognise it. The full source code is on GitHub if you'd like to check it or build it yourself.</p></details>
+  <details><summary>Do I need to pair the printer in Windows?</summary><p>No. For the PT-N25BT and PT-P320BT, please <em>don't</em>: a Windows pairing stops them from printing, and the app removes one if it finds it. Other models need pairing, which the app does for you.</p></details>
+  <details><summary>Does it collect any data?</summary><p>No. The app talks only to your printer. It has no accounts, no ads and no tracking. This website counts visits without cookies.</p></details>
+  <details><summary>Can I use it at work?</summary><p>LabelBench is free for personal and other noncommercial use. For commercial use, <a href="https://github.com/Nickxmodz/LabelBench/issues">get in touch</a> about a commercial license.</p></details>
+</section>
+
+<footer class="wrap">
+  <p>LabelBench is an independent project. It is not made, endorsed or supported by Brother Industries, Ltd. Brother and P-touch are trademarks of Brother Industries, Ltd., used here only to say which printers the app works with.</p>
+  <p>© 2026 Nickxmodz · <a href="https://github.com/Nickxmodz/LabelBench/blob/master/LICENSE.md">PolyForm Noncommercial 1.0.0</a></p>
+</footer>
+
+<!-- Visitor counting (GoatCounter: no cookies, no personal data). Replace YOUR-CODE with your GoatCounter site code. -->
+<script data-goatcounter="https://YOUR-CODE.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

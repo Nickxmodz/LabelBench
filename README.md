@@ -2,6 +2,8 @@
 
 Design and print labels on **Brother P-touch Bluetooth label printers** from Windows, without the manufacturer's app.
 
+**Website and download: https://nickxmodz.github.io/LabelBench/**
+
 - One self-contained `LabelBench.exe`: no installer, no .NET install, no printer drivers.
 - Text, symbols and emoji, frames, QR codes and barcodes, pictures, numbering and dates.
 - Batches print as one strip (or are cut apart on printers with an automatic cutter), so you don't waste tape on every label.

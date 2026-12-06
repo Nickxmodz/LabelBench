@@ -4,6 +4,8 @@ Design and print labels on **Brother P-touch Bluetooth label printers** from Win
 
 **Website and download: https://nickxmodz.github.io/LabelBench/**
 
+**No Windows? Print from your browser:** the PT-N25BT and PT-P320BT also work from https://nickxmodz.github.io/LabelBench/print/ in Chrome or Edge on Windows, Mac, Android and Chromebooks (beta). The page's code is in [`docs/print`](docs/print).
+
 - One self-contained `LabelBench.exe`: no installer, no .NET install, no printer drivers.
 - Text, symbols and emoji, frames, QR codes and barcodes, pictures, numbering and dates.
 - Batches print as one strip (or are cut apart on printers with an automatic cutter), so you don't waste tape on every label.

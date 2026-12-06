@@ -5,9 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LabelBench: label printing for Brother P-touch Bluetooth printers on Windows</title>
 <meta name="description" content="Free Windows app to design and print labels on Brother P-touch Bluetooth label printers. One file, no installer, no drivers. Not affiliated with Brother.">
-<meta property="og:title" content="LabelBench">
-<meta property="og:description" content="Design and print labels on P-touch Bluetooth printers from Windows. One file, no installer, no drivers.">
-<meta property="og:image" content="img/app.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="canonical" href="https://nickxmodz.github.io/LabelBench/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nickxmodz.github.io/LabelBench/">
+<meta property="og:title" content="LabelBench: label printing for P-touch Bluetooth printers">
+<meta property="og:description" content="Design and print labels on Brother P-touch Bluetooth printers from Windows. One file, nothing to install. Free beta.">
+<meta property="og:image" content="https://nickxmodz.github.io/LabelBench/img/app.png">
+<meta property="og:image:width" content="900">
+<meta property="og:image:height" content="645">
+<meta property="og:image:alt" content="The LabelBench window with a live label preview">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
     --ink: #1c1d21; --muted: #5d6070; --line: #e3e4ea; --bg: #f7f7f9; --card: #ffffff;
@@ -28,6 +37,11 @@
   .badge { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
            color: var(--beta); border: 1px solid currentColor; border-radius: 999px; padding: 2px 10px; }
   h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; margin: 14px 0 12px; letter-spacing: -.02em; }
+  h1 .logo { width: .95em; height: .95em; vertical-align: -0.12em; margin-right: .3em; }
+  .share { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .share a, .share button { font: inherit; font-size: 15px; font-weight: 600; padding: 9px 16px; border-radius: var(--radius);
+           border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; cursor: pointer; }
+  .share a:hover, .share button:hover { border-color: var(--accent); }
   .lede { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 0 28px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .btn { display: inline-block; padding: 12px 22px; border-radius: var(--radius); font-weight: 600; text-decoration: none; font-size: 17px; }
@@ -76,8 +90,8 @@
 
 <header class="wrap">
   <span class="badge">Beta</span>
-  <h1>LabelBench</h1>
-  <p class="lede">Design and print labels on Brother P-touch Bluetooth printers from Windows. One small app, no installer, no drivers, no account.</p>
+  <h1><img class="logo" src="img/icon-256.png" alt="" width="56" height="56">LabelBench</h1>
+  <p class="lede">Design and print labels on Brother P-touch Bluetooth printers from Windows. One file, nothing to install: no drivers, no account.</p>
   <div class="cta">
     <a class="btn primary" href="https://github.com/Nickxmodz/LabelBench/releases/download/v0.1.0-beta/LabelBench.exe" data-goatcounter-click="download-v0.1.0-beta" data-goatcounter-title="Download LabelBench 0.1.0-beta">Download for Windows</a>
     <a class="btn secondary" href="https://github.com/Nickxmodz/LabelBench" data-goatcounter-click="github">Source on GitHub</a>
@@ -145,11 +159,49 @@
   <details><summary>Can I use it at work?</summary><p>LabelBench is free for personal and other noncommercial use. For commercial use, <a href="https://github.com/Nickxmodz/LabelBench/issues">get in touch</a> about a commercial license.</p></details>
 </section>
 
+<section class="wrap" id="share">
+  <h2>Know someone with a P-touch?</h2>
+  <p class="fine">Share LabelBench with them.</p>
+  <div class="share">
+    <button type="button" id="share-native" hidden>Share…</button>
+    <button type="button" id="share-copy">Copy link</button>
+    <a href="https://www.reddit.com/submit?url=https://nickxmodz.github.io/LabelBench/&amp;title=LabelBench%3A%20free%20Windows%20app%20for%20P-touch%20Bluetooth%20label%20printers" target="_blank" rel="noopener" data-goatcounter-click="share-reddit" data-goatcounter-title="Share: Reddit">Reddit</a>
+    <a href="https://x.com/intent/post?url=https://nickxmodz.github.io/LabelBench/&amp;text=LabelBench%3A%20free%20Windows%20app%20for%20P-touch%20Bluetooth%20label%20printers" target="_blank" rel="noopener" data-goatcounter-click="share-x" data-goatcounter-title="Share: X">X</a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=https://nickxmodz.github.io/LabelBench/" target="_blank" rel="noopener" data-goatcounter-click="share-facebook" data-goatcounter-title="Share: Facebook">Facebook</a>
+    <a href="mailto:?subject=LabelBench%20label%20app&amp;body=Free%20Windows%20app%20for%20P-touch%20Bluetooth%20label%20printers%3A%20https://nickxmodz.github.io/LabelBench/" data-goatcounter-click="share-email" data-goatcounter-title="Share: email">Email</a>
+  </div>
+</section>
+
 <footer class="wrap">
   <p>LabelBench is an independent project. It is not made, endorsed or supported by Brother Industries, Ltd. Brother and P-touch are trademarks of Brother Industries, Ltd., used here only to say which printers the app works with.</p>
   <p>© 2026 Nickxmodz · <a href="https://github.com/Nickxmodz/LabelBench/blob/master/LICENSE.md">PolyForm Noncommercial 1.0.0</a></p>
 </footer>
 
+<script>
+  // Share buttons that run in the page: counted as GoatCounter events, like the links above.
+  (function () {
+    var url = "https://nickxmodz.github.io/LabelBench/";
+    function count(name, title) {
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: title, event: true });
+    }
+    var copy = document.getElementById("share-copy");
+    copy.addEventListener("click", function () {
+      navigator.clipboard.writeText(url).then(function () {
+        copy.textContent = "Link copied";
+        setTimeout(function () { copy.textContent = "Copy link"; }, 2000);
+      });
+      count("share-copy", "Share: copy link");
+    });
+    var native = document.getElementById("share-native");
+    if (navigator.share) {
+      native.hidden = false;
+      native.addEventListener("click", function () {
+        navigator.share({ title: "LabelBench", text: "Free Windows app for P-touch Bluetooth label printers", url: url })
+          .then(function () { count("share-native", "Share: phone share sheet"); }, function () {});
+      });
+    }
+  })();
+</script>
 <!-- GoatCounter -->
 <script data-goatcounter="https://bouldered.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>

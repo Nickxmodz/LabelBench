@@ -17,5 +17,6 @@
     <DebugType>none</DebugType>
     <Version>0.1.0-beta</Version>
     <Product>LabelBench</Product>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
 </Project>

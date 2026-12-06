@@ -125,6 +125,10 @@ static class Program
                 return 0;
             }
 
+            case "version" or "--version" or "-v":
+                Console.WriteLine($"{AppInfo.Title}  {AppInfo.Website}");
+                return 0;
+
             case "models":
                 foreach (var m in PrinterModels.All)
                     Console.WriteLine($"  {m.Name,-11} {string.Join("/", m.Tapes.Keys.Select(PrinterModel.TapeName)),-32} {(m.AutoCut ? "auto cut" : "manual cut"),-11} {(m.Tested ? "tested" : "untested")}");
@@ -137,8 +141,8 @@ static class Program
                 return 0;
 
             default:
-                Console.WriteLine("""
-                    LabelBench - print labels on Brother P-touch Bluetooth printers (not affiliated with Brother)
+                Console.WriteLine($$"""
+                    {{AppInfo.Title}} - print labels on Brother P-touch Bluetooth printers (not affiliated with Brother)
 
                       LabelBench                            open the label window
                       LabelBench file.labelbench            open a saved label in the window

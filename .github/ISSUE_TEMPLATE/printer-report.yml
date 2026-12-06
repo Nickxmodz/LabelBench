@@ -1,0 +1,68 @@
+name: Printer report
+description: Tell us how LabelBench worked with your printer (especially models marked "untested").
+title: "[Printer] "
+labels: ["printer report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Reports like this are how models move from "untested" to "tested".
+  - type: dropdown
+    id: model
+    attributes:
+      label: Printer model
+      options:
+        - PT-N25BT
+        - PT-P300BT
+        - PT-P320BT
+        - PT-P710BT
+        - PT-P715eBT
+        - PT-P910BT
+        - PT-E310BT
+        - PT-E560BT
+        - PT-E720BT
+        - PT-E920BT
+        - PT-D460BT
+        - PT-D610BT
+        - Other (say which below)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LabelBench version
+      description: Shown under About, or run `LabelBench version`.
+      placeholder: 0.1.0-beta
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did it print?
+      options:
+        - Yes, and the label looks right
+        - Yes, but something looks wrong (describe below)
+        - No, it connected but didn't print
+        - No, it couldn't find or connect to the printer
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: If it printed
+      options:
+        - label: The text is the right way up
+        - label: The text is centred across the tape (not cut off at the top or bottom)
+        - label: The blank tape before and after the text looks even
+        - label: The cutter cut where expected (auto-cut models)
+  - type: textarea
+    id: info
+    attributes:
+      label: Output of `LabelBench info`
+      description: Run `LabelBench info` in a command prompt in the folder with LabelBench.exe and paste the result.
+      render: text
+  - type: textarea
+    id: details
+    attributes:
+      label: Details and photos
+      description: What you printed and what happened. A photo of the label helps a lot (drag it in here).

@@ -51,6 +51,7 @@ public sealed class MainForm : Form
     public MainForm(string? file = null)
     {
         Text = "LabelBench";
+        Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         Font = new Font("Segoe UI", 10);
         ClientSize = new Size(900, 600);
         MinimumSize = new Size(700, 500);
@@ -96,7 +97,9 @@ public sealed class MainForm : Form
         newBtn.Click += (_, _) => { _file = null; Apply(new LabelOptions { TapeMm = CurrentTape() }); };
         openBtn.Click += (_, _) => OpenLabel();
         saveBtn.Click += (_, _) => SaveLabel();
-        buttons.Controls.AddRange([_print, _printer, newBtn, openBtn, saveBtn, _length2, _status]);
+        var aboutBtn = new Button { Text = "About", AutoSize = true };
+        aboutBtn.Click += (_, _) => { using var d = new AboutDialog(Icon); d.ShowDialog(this); };
+        buttons.Controls.AddRange([_print, _printer, newBtn, openBtn, saveBtn, aboutBtn, _length2, _status]);
         _length2.Padding = _status.Padding = new Padding(8, 8, 0, 0);
 
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(10) };
@@ -384,6 +387,8 @@ sealed class PrinterDialog : Form
     {
         _settings = settings; _main = main;
         Text = "Printer";
+        Icon = main.Icon;
+        ShowInTaskbar = false;
         Font = new Font("Segoe UI", 10);
         ClientSize = new Size(640, 340);
         StartPosition = FormStartPosition.CenterParent;

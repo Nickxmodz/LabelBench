@@ -1,0 +1,35 @@
+name: Bug report
+description: Something doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Include any error message.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LabelBench version
+      description: Shown under About, or run `LabelBench version`.
+      placeholder: 0.1.0-beta
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer model
+      placeholder: e.g. PT-N25BT
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 24H2
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, photos of the label, or the output of `LabelBench info`.

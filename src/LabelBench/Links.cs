@@ -36,7 +36,7 @@ public abstract class PrinterLink : IAsyncDisposable
 ///   e3  write-without-response + notify: data to the printer, framed as [06 F0 nWrites 00] + payload;
 ///       the printer acks each packet on e3 with 06 F0 01 (ok) / 06 F0 02 (error).
 ///   e4  notify: 32-byte status blocks from the printer.
-///   e1/e2  encrypted read/write path; not used (Windows can't use it with these printers).
+///   e1/e2  not used.
 /// The printer must NOT be paired in Windows: a Windows bond makes the GATT service unreachable.
 /// </summary>
 public sealed class BleLink : PrinterLink

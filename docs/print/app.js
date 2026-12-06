@@ -526,6 +526,7 @@
     $("print").addEventListener("click", onPrint);
 
     const supported = !!(navigator.bluetooth && window.isSecureContext);
+    $("web-version").textContent = "web v3 (printer reset after printing)";
     $("unsupported").hidden = supported;
     if (DEBUG) {
       $("debug").hidden = false;

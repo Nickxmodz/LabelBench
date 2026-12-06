@@ -36,10 +36,10 @@ sealed class AboutDialog : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        Padding = new Padding(20);
+        Padding = new Padding(0, 0, 18, 14);   // right and bottom; the content's position gives the left and top
         Icon = icon;
 
-        var stack = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
+        var stack = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Location = new Point(18, 14) };
         var head = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 10) };
         if (icon != null) head.Controls.Add(new PictureBox { Image = new Icon(icon, 48, 48).ToBitmap(), Size = new Size(48, 48), Margin = new Padding(0, 0, 12, 0) });
         var names = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };

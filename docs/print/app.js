@@ -39,6 +39,9 @@
     return { asc, lh: asc + desc };
   }
 
+  // Emoji and pictographs (with their variation selectors and joiners) are drawn as solid shapes, not as text.
+  const EMOJI = /(\p{Extended_Pictographic}[︎️]?(?:‍\p{Extended_Pictographic}[︎️]?)*)/u;
+
   function renderText(d, text, height) {
     const lines = text.replace(/\r\n/g, "\n").split("\n");
     const [, mg] = canvas(1, 1);
@@ -54,29 +57,49 @@
     }
     mg.font = fontCss(d, px);
     const { asc, lh } = lineMetrics(mg);
-    const widths = lines.map(l => mg.measureText(l).width);
+    const cap = mg.measureText("H").actualBoundingBoxAscent || px * 0.7;   // height of capital letters
+    const emojiH = Math.max(4, Math.round(cap * 1.1));
+    // Each line as runs of text and emoji; emoji are pre-drawn at capital-letter height.
+    const runs = lines.map(l => l.split(EMOJI).filter(t => t !== "").map(t =>
+      EMOJI.test(t) ? { img: renderGlyphs(t, emojiH) } : { text: t, w: mg.measureText(t).width }));
+    const gapE = Math.round(px * 0.06);
+    for (const line of runs) for (const r of line) if (r.img) r.w = r.img.width + 2 * gapE;
+    const widths = runs.map(line => line.reduce((s, r) => s + r.w, 0));
     const slack = d.italic ? px * 0.2 : 0;
     const w = Math.max(1, Math.ceil(Math.max(...widths) + slack) + 2);
     const [c, g] = canvas(w, height);
     g.font = fontCss(d, px);
     g.textBaseline = "alphabetic";
     const top = (height - lh * lines.length) / 2;
-    lines.forEach((l, i) => {
+    const baselines = [];
+    runs.forEach((line, i) => {
       const y = top + i * lh + asc;
-      const x = d.align === "left" ? 1 : d.align === "right" ? w - 1 - widths[i] - slack : (w - widths[i]) / 2;
-      if (d.outline) { g.lineWidth = Math.max(1, px / 24); g.strokeText(l, x, y); } else g.fillText(l, x, y);
-      if (d.underline && l.trim()) {
+      baselines.push(y);
+      let x = d.align === "left" ? 1 : d.align === "right" ? w - 1 - widths[i] - slack : (w - widths[i]) / 2;
+      const x0 = x;
+      for (const r of line) {
+        if (r.img) g.drawImage(r.img, Math.round(x + gapE), Math.round(y - cap / 2 - r.img.height / 2));
+        else if (d.outline) { g.lineWidth = Math.max(1, px / 24); g.strokeText(r.text, x, y); }
+        else g.fillText(r.text, x, y);
+        x += r.w;
+      }
+      if (d.underline && widths[i] > 0 && lines[i].trim()) {
         const t = Math.max(1, Math.round(px / 14));
-        g.fillRect(x, Math.round(y + Math.max(1, px * 0.08)), widths[i], t);
+        g.fillRect(x0, Math.round(y + Math.max(1, px * 0.08)), widths[i], t);
       }
     });
+    // Where the capital letters sit, so a symbol next to the text can match them.
+    c.capTop = baselines[0] - cap;
+    c.capBottom = baselines[baselines.length - 1];
+    c.singleLine = lines.length === 1;
     return c;
   }
 
-  function renderSymbols(symbols, height) {
+  // Draws symbols or emoji as a solid black shape, cropped to the ink and scaled to the given height.
+  function renderGlyphs(symbols, target) {
     const big = 160;
-    // Ask for the plain (text) form of each symbol instead of a colour emoji.
-    const s = Array.from(symbols).map(ch => (/[︎️‍]/.test(ch) ? ch : ch + "︎")).join("");
+    // Ask for the plain (text) form of a symbol where there is one, instead of a colour emoji.
+    const s = Array.from(symbols).map((ch, i, a) => (/[︎️‍]/.test(ch) || /[︎️]/.test(a[i + 1] || "") ? ch : ch + "︎")).join("");
     const [, mg] = canvas(1, 1);
     mg.font = `${big * 0.7}px ${SYMBOL_FONT}`;
     const [src, g] = canvas(mg.measureText(s).width + 20, big + 40);
@@ -91,15 +114,33 @@
         const i = (y * src.width + x) * 4;
         if (px[i] + px[i + 1] + px[i + 2] < 600) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       }
-    if (x1 < 0) return canvas(1, height)[0];
-    const target = Math.floor(height * 0.9), w = x1 - x0 + 1, h = y1 - y0 + 1, k = target / h;
-    const [c, cg] = canvas(Math.max(1, Math.round(w * k)), height);
+    if (x1 < 0) return canvas(1, target)[0];
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const [c, cg] = canvas(Math.max(1, Math.round(w * target / h)), target);
     cg.imageSmoothingQuality = "high";
-    cg.drawImage(src, x0, y0, w, h, 0, Math.floor((height - target) / 2), c.width, target);
-    // Silhouette: every non-white pixel prints.
+    cg.drawImage(src, x0, y0, w, h, 0, 0, c.width, target);
+    // Silhouette: every non-white pixel prints; the rest is made transparent so it can sit on anything.
     const img = cg.getImageData(0, 0, c.width, c.height), p = img.data;
-    for (let i = 0; i < p.length; i += 4) { const v = p[i] + p[i + 1] + p[i + 2] < 600 ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; }
+    for (let i = 0; i < p.length; i += 4) {
+      const ink = p[i] + p[i + 1] + p[i + 2] < 600;
+      p[i] = p[i + 1] = p[i + 2] = 0; p[i + 3] = ink ? 255 : 0;
+    }
     cg.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // The symbol part before the text: as tall as the capital letters (a little more for one line), centred on them;
+  // without text, 90% of the tape.
+  function renderSymbols(symbols, height, textPart) {
+    let target = Math.floor(height * 0.9), centre = height / 2;
+    if (textPart) {
+      const caps = textPart.capBottom - textPart.capTop;
+      target = Math.min(target, Math.round(caps * (textPart.singleLine ? 1.15 : 1)));
+      centre = (textPart.capTop + textPart.capBottom) / 2;
+    }
+    const glyphs = renderGlyphs(symbols, Math.max(4, target));
+    const [c, g] = canvas(glyphs.width, height);
+    g.drawImage(glyphs, 0, Math.round(centre - glyphs.height / 2));
     return c;
   }
 
@@ -156,8 +197,9 @@
     const inner = dots - 2 * inset;
     const text = fill(d.text, n), qr = fill(d.qr, n);
     const parts = [];
-    if (d.symbol.trim()) parts.push(renderSymbols(d.symbol.trim(), inner));
-    if (text.trim() || (!parts.length && !qr)) parts.push(renderText(d, text, inner));
+    const textPart = text.trim() || (!d.symbol.trim() && !qr) ? renderText(d, text, inner) : null;
+    if (d.symbol.trim()) parts.push(renderSymbols(d.symbol.trim(), inner, textPart));
+    if (textPart) parts.push(textPart);
     if (qr) parts.push(renderQr(qr, inner));
     const pad = d.frame !== "none" ? inset + 3 : d.invert ? LB.mmToDots(m, 1.5) : 1;
     const content = parts.reduce((s, p) => s + p.width, 0) + gap * (parts.length - 1);
@@ -526,7 +568,7 @@
     $("print").addEventListener("click", onPrint);
 
     const supported = !!(navigator.bluetooth && window.isSecureContext);
-    $("web-version").textContent = "web v3 (printer reset after printing)";
+    $("web-version").textContent = "web v4";
     $("unsupported").hidden = supported;
     if (DEBUG) {
       $("debug").hidden = false;

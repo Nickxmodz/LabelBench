@@ -156,6 +156,14 @@ public static class LabelRenderer
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.DrawImage(canvas, new Rectangle(0, (height - target) / 2, bmp.Width, target), new Rectangle(x0, y0, w, h), GraphicsUnit.Pixel);
         }
+        // GDI's ClearType and the scaling leave coloured and grey edges; make it pure black and white, with the same
+        // cut-off the print job uses, so the preview shows exactly what prints.
+        for (int y = 0; y < bmp.Height; y++)
+            for (int x = 0; x < bmp.Width; x++)
+            {
+                var c = bmp.GetPixel(x, y);
+                bmp.SetPixel(x, y, (c.R + c.G + c.B) / 3 < 128 ? Color.Black : Color.White);
+            }
         return bmp;
     }
 

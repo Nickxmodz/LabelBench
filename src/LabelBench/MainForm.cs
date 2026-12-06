@@ -11,12 +11,12 @@ public sealed class MainForm : Form
 
     // Text
     readonly TextBox _text = new() { Multiline = true, AcceptsReturn = true, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 14), ScrollBars = ScrollBars.Vertical };
-    readonly ComboBox _font = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    readonly ComboBox _font = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 175 };
     readonly NumericUpDown _size = new() { Minimum = 0, Maximum = 600, Width = 60 };
     readonly CheckBox _bold = Check("Bold"), _italic = Check("Italic"), _underline = Check("Underline"),
         _strike = Check("Strikethrough"), _outline = Check("Outline"), _invert = Check("White on black");
     readonly ComboBox _align = Combo(Enum.GetNames<TextAlign>(), 90);
-    readonly ComboBox _frame = Combo(Enum.GetNames<FrameStyle>(), 100);
+    readonly ComboBox _frame = Combo(Enum.GetNames<FrameStyle>(), 115);
     // Symbols
     readonly TextBox _symbol = new() { Width = 120, Font = new Font(LabelRenderer.SymbolFont, 14) };
     // Code & picture

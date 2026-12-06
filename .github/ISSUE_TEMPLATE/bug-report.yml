@@ -15,7 +15,7 @@ body:
     attributes:
       label: LabelBench version
       description: Shown under About, or run `LabelBench version`.
-      placeholder: 0.1.0-beta
+      placeholder: 0.1.1-beta
     validations:
       required: true
   - type: input

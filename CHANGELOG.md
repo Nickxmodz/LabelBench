@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1-beta (2026-12-06)
+
+- Symbols before the text are now sized to match the capital letters instead of filling the tape, so they no longer tower over the text. A symbol on its own still fills the tape.
+- Emoji typed into the text (such as ❤️) print as solid shapes at letter height; before, some printed with an empty box after them.
+- New: print from your browser at https://nickxmodz.github.io/LabelBench/print/ (PT-N25BT and PT-P320BT, in Chrome or Edge).
+
 ## 0.1.0-beta (2026-12-06)
 
 First public beta.

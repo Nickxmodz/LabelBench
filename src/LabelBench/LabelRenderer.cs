@@ -56,9 +56,11 @@ public static class LabelRenderer
         try
         {
             if (o.ImagePath.Length > 0 && File.Exists(o.ImagePath)) parts.Add(RenderImage(o.ImagePath, inner, o.ImageDither));
-            if (o.Symbol.Trim().Length > 0) parts.Add(RenderSymbols(o.Symbol.Trim(), inner));
-            if (o.Text.Trim().Length > 0 || parts.Count == 0 && o.Code == CodeKind.None)
-                parts.Add(RenderText(o.Text, o.FontFamily, Style(o), o.FontPx, inner, o.Align, o.Outline));
+            bool hasSymbol = o.Symbol.Trim().Length > 0;
+            TextPart? text = o.Text.Trim().Length > 0 || parts.Count == 0 && !hasSymbol && o.Code == CodeKind.None
+                ? RenderText(o.Text, o.FontFamily, Style(o), o.FontPx, inner, o.Align, o.Outline) : null;
+            if (hasSymbol) parts.Add(RenderSymbols(o.Symbol.Trim(), inner, text));
+            if (text != null) parts.Add(text.Image);
             if (o.Code != CodeKind.None && o.CodeData.Length > 0) parts.Add(RenderCode(o.Code, o.CodeData, inner));
 
             int pad = o.Frame != FrameStyle.None ? inset + 3 : o.Invert ? m.MmToDots(1.5) : 1;
@@ -91,33 +93,155 @@ public static class LabelRenderer
         (o.Bold ? FontStyle.Bold : 0) | (o.Italic ? FontStyle.Italic : 0) |
         (o.Underline ? FontStyle.Underline : 0) | (o.Strikeout ? FontStyle.Strikeout : 0);
 
-    static Bitmap RenderText(string text, string family, FontStyle style, float px, int height, TextAlign align, bool outline)
+    /// <summary>Rendered text and where its capital letters sit (top of the first line to the baseline of the last).</summary>
+    sealed record TextPart(Bitmap Image, float CapTop, float CapBottom, bool SingleLine);
+
+    static TextPart RenderText(string text, string family, FontStyle style, float px, int height, TextAlign align, bool outline)
     {
         text = text.Replace("\r\n", "\n");
         if (!IsStyleAvailable(family, style)) style &= ~(FontStyle.Bold | FontStyle.Italic);
         if (px <= 0) px = FitFontPx(text, family, style, height * 0.92f);
         using var font = new Font(family, px, style, GraphicsUnit.Pixel);
         var size = Measure(text, font);
-        int width = Math.Max(1, (int)Math.Ceiling(size.Width) + 2);
-        var bmp = new Bitmap(width, height);
+        var lines = text.Split('\n');
+        float lineH = size.Height / lines.Length;
+        float top = (height - size.Height) / 2;
+        var (capTopInLine, baselineInLine) = CapMetrics(font);
+        float capH = baselineInLine - capTopInLine;
+        float CapTop(int line) => top + line * lineH + capTopInLine;
+        float Baseline(int line) => top + line * lineH + baselineInLine;
+
+        Bitmap bmp;
+        if (!lines.Any(l => SplitEmoji(l).Any(r => r.Emoji)))
+        {
+            // Plain text: one DrawString for the whole block (unchanged from earlier versions).
+            int width = Math.Max(1, (int)Math.Ceiling(size.Width) + 2);
+            bmp = new Bitmap(width, height);
+            using var g = Graphics.FromImage(bmp);
+            g.Clear(Color.White);
+            g.SmoothingMode = SmoothingMode.None;
+            g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+            using var fmt = new StringFormat(StringFormat.GenericTypographic)
+            {
+                Alignment = align switch { TextAlign.Left => StringAlignment.Near, TextAlign.Right => StringAlignment.Far, _ => StringAlignment.Center },
+            };
+            fmt.FormatFlags = (fmt.FormatFlags & ~StringFormatFlags.LineLimit) | StringFormatFlags.NoClip | StringFormatFlags.NoWrap;
+            var rect = new RectangleF(1, top, width - 2, size.Height + px);
+            if (outline)
+            {
+                using var path = new GraphicsPath();
+                path.AddString(text, font.FontFamily, (int)style, font.Size, rect, fmt);
+                using var pen = new Pen(Color.Black, Math.Max(1f, px / 24f));
+                g.DrawPath(pen, path);
+            }
+            else g.DrawString(text, font, Brushes.Black, rect, fmt);
+        }
+        else
+        {
+            // Text with emoji: laid out run by run; each emoji is a solid shape about as tall as the capitals.
+            int emojiH = Math.Max(4, (int)Math.Round(capH * 1.1));
+            int gap = (int)Math.Round(px * 0.06);
+            using var fmt = new StringFormat(StringFormat.GenericTypographic);
+            fmt.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoClip | StringFormatFlags.NoWrap;
+            using var measure = new Bitmap(1, 1);
+            using var mg = Graphics.FromImage(measure);
+            var layout = lines.Select(l => SplitEmoji(l).Select(r => r.Emoji
+                ? (Text: r.Text, Image: RenderGlyphs(r.Text, emojiH), Width: 0f)
+                : (Text: r.Text, Image: (Bitmap?)null, Width: mg.MeasureString(r.Text, font, int.MaxValue, fmt).Width)).ToList()).ToList();
+            for (int i = 0; i < layout.Count; i++)
+                for (int k = 0; k < layout[i].Count; k++)
+                    if (layout[i][k].Image is Bitmap im) layout[i][k] = layout[i][k] with { Width = im.Width + 2 * gap };
+            var widths = layout.Select(l => l.Sum(r => r.Width)).ToList();
+            int width = Math.Max(1, (int)Math.Ceiling(widths.DefaultIfEmpty(0).Max()) + 2);
+            bmp = new Bitmap(width, height);
+            using var g = Graphics.FromImage(bmp);
+            g.Clear(Color.White);
+            g.SmoothingMode = SmoothingMode.None;
+            g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+            using var pen = new Pen(Color.Black, Math.Max(1f, px / 24f));
+            for (int i = 0; i < layout.Count; i++)
+            {
+                float x = align switch { TextAlign.Left => 1, TextAlign.Right => width - 1 - widths[i], _ => (width - widths[i]) / 2 };
+                float lineTop = top + i * lineH;
+                foreach (var run in layout[i])
+                {
+                    if (run.Image is Bitmap im)
+                    {
+                        g.DrawImageUnscaled(im, (int)Math.Round(x + gap), (int)Math.Round((CapTop(i) + Baseline(i)) / 2 - im.Height / 2f));
+                        im.Dispose();
+                    }
+                    else if (outline)
+                    {
+                        using var path = new GraphicsPath();
+                        path.AddString(run.Text, font.FontFamily, (int)style, font.Size, new PointF(x, lineTop), fmt);
+                        g.DrawPath(pen, path);
+                    }
+                    else g.DrawString(run.Text, font, Brushes.Black, x, lineTop, fmt);
+                    x += run.Width;
+                }
+            }
+        }
+        return new TextPart(bmp, CapTop(0), Baseline(lines.Length - 1), lines.Length == 1);
+    }
+
+    /// <summary>Top of a capital H and its baseline, measured from the top of a line drawn with this font.</summary>
+    static (float CapTop, float Baseline) CapMetrics(Font font)
+    {
+        int size = (int)Math.Ceiling(font.GetHeight()) + 4;
+        using var bmp = new Bitmap(size, size);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.Clear(Color.White);
+            g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+            g.DrawString("H", font, Brushes.Black, 1, 0, StringFormat.GenericTypographic);
+        }
+        int y0 = -1, y1 = -1;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                if (bmp.GetPixel(x, y).R < 128) { if (y0 < 0) y0 = y; y1 = y; break; }
+        if (y0 < 0) return (font.Size * 0.2f, font.Size * 0.9f);   // font without an H: a reasonable guess
+        return (y0, y1 + 1);
+    }
+
+    /// <summary>Splits a line into runs of ordinary text and emoji/pictographs (with their joiners and variation selectors).</summary>
+    static List<(string Text, bool Emoji)> SplitEmoji(string line)
+    {
+        static bool IsPictograph(System.Text.Rune r) => r.Value is >= 0x1F000 and <= 0x1FAFF or >= 0x2600 and <= 0x27BF or >= 0x2B00 and <= 0x2BFF or >= 0x2300 and <= 0x23FF;
+        static bool IsJoiner(System.Text.Rune r) => r.Value is 0xFE0E or 0xFE0F or 0x200D or >= 0x1F3FB and <= 0x1F3FF or 0x20E3;
+        var runs = new List<(string, bool)>();
+        var cur = new System.Text.StringBuilder();
+        bool curEmoji = false, joinNext = false;
+        foreach (var rune in line.EnumerateRunes())
+        {
+            bool emoji = IsPictograph(rune) || curEmoji && (IsJoiner(rune) || joinNext);
+            if (cur.Length > 0 && emoji != curEmoji) { runs.Add((cur.ToString(), curEmoji)); cur.Clear(); }
+            curEmoji = emoji;
+            joinNext = rune.Value == 0x200D;
+            cur.Append(rune.ToString());
+        }
+        if (cur.Length > 0) runs.Add((cur.ToString(), curEmoji));
+        return runs;
+    }
+
+    /// <summary>
+    /// The symbol part before the text: about as tall as the capital letters (a little more for one line) and centred
+    /// on them; without text, 90% of the tape height.
+    /// </summary>
+    static Bitmap RenderSymbols(string symbols, int height, TextPart? text)
+    {
+        int target = (int)(height * 0.9);
+        float centre = height / 2f;
+        if (text != null)
+        {
+            float caps = text.CapBottom - text.CapTop;
+            target = Math.Min(target, (int)Math.Round(caps * (text.SingleLine ? 1.15 : 1)));
+            centre = (text.CapTop + text.CapBottom) / 2;
+        }
+        using var glyphs = RenderGlyphs(symbols, Math.Max(4, target));
+        var bmp = new Bitmap(glyphs.Width, height);
         using var g = Graphics.FromImage(bmp);
         g.Clear(Color.White);
-        g.SmoothingMode = SmoothingMode.None;
-        g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
-        using var fmt = new StringFormat(StringFormat.GenericTypographic)
-        {
-            Alignment = align switch { TextAlign.Left => StringAlignment.Near, TextAlign.Right => StringAlignment.Far, _ => StringAlignment.Center },
-        };
-        fmt.FormatFlags = (fmt.FormatFlags & ~StringFormatFlags.LineLimit) | StringFormatFlags.NoClip | StringFormatFlags.NoWrap;
-        var rect = new RectangleF(1, (height - size.Height) / 2, width - 2, size.Height + px);
-        if (outline)
-        {
-            using var path = new GraphicsPath();
-            path.AddString(text, font.FontFamily, (int)style, font.Size, rect, fmt);
-            using var pen = new Pen(Color.Black, Math.Max(1f, px / 24f));
-            g.DrawPath(pen, path);
-        }
-        else g.DrawString(text, font, Brushes.Black, rect, fmt);
+        g.DrawImageUnscaled(glyphs, 0, (int)Math.Round(centre - glyphs.Height / 2f));
         return bmp;
     }
 
@@ -125,7 +249,7 @@ public static class LabelRenderer
     /// Draws symbols with GDI, which (unlike GDI+) handles emoji beyond U+FFFF and falls back to Segoe UI Emoji,
     /// drawing it as a single-colour outline. Cropped to the ink and scaled to fit the height.
     /// </summary>
-    static Bitmap RenderSymbols(string symbols, int height)
+    static Bitmap RenderGlyphs(string symbols, int target)
     {
         const int big = 160;
         using var font = new Font(SymbolFont, big * 0.7f, GraphicsUnit.Pixel);
@@ -145,16 +269,15 @@ public static class LabelRenderer
                 var c = canvas.GetPixel(x, y);
                 if (c.R + c.G + c.B < 384) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); }
             }
-        if (x1 < 0) return new Bitmap(1, height);
-        int target = (int)(height * 0.9);
+        if (x1 < 0) return new Bitmap(1, target);
         int w = x1 - x0 + 1, h = y1 - y0 + 1;
         double k = (double)target / h;
-        var bmp = new Bitmap(Math.Max(1, (int)Math.Round(w * k)), height);
+        var bmp = new Bitmap(Math.Max(1, (int)Math.Round(w * k)), target);
         using (var g = Graphics.FromImage(bmp))
         {
             g.Clear(Color.White);
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.DrawImage(canvas, new Rectangle(0, (height - target) / 2, bmp.Width, target), new Rectangle(x0, y0, w, h), GraphicsUnit.Pixel);
+            g.DrawImage(canvas, new Rectangle(0, 0, bmp.Width, target), new Rectangle(x0, y0, w, h), GraphicsUnit.Pixel);
         }
         // GDI's ClearType and the scaling leave coloured and grey edges; make it pure black and white, with the same
         // cut-off the print job uses, so the preview shows exactly what prints.

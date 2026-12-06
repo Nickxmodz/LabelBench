@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print from your browser · LabelBench</title>
+<meta name="description" content="Design and print labels on a Brother PT-N25BT or PT-P320BT straight from Chrome or Edge, over Bluetooth. Nothing to install. Not affiliated with Brother.">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="canonical" href="https://nickxmodz.github.io/LabelBench/print/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nickxmodz.github.io/LabelBench/print/">
+<meta property="og:title" content="LabelBench: print labels from your browser">
+<meta property="og:description" content="Print on a P-touch Bluetooth label printer straight from Chrome or Edge. Nothing to install. Free beta.">
+<meta property="og:image" content="https://nickxmodz.github.io/LabelBench/img/app.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --ink: #1c1d21; --muted: #5d6070; --line: #e3e4ea; --bg: #f7f7f9; --card: #ffffff;
+    --accent: #2f5fd0; --accent-ink: #ffffff; --beta: #b85c00; --ok: #1d7a3a; --err: #b3261e;
+    --radius: 10px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink); background: var(--bg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e9eaf0; --muted: #a3a6b5; --line: #2c2e36; --bg: #15161a; --card: #1d1f24; --accent: #6d95ff; --accent-ink: #0d1020; --beta: #ffb066; --ok: #6fd08c; --err: #ff8a80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; line-height: 1.5; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding-left: 22px; padding-right: 22px; }
+  nav { padding: 18px 0 0; font-size: 15px; }
+  nav a { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
+  nav img { width: 24px; height: 24px; }
+  header { padding: 26px 0 8px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+           color: var(--beta); border: 1px solid currentColor; border-radius: 999px; padding: 1px 9px; vertical-align: middle; margin-left: 8px; }
+  h1 { font-size: clamp(28px, 4.5vw, 40px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0; max-width: 680px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 18px; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { font-weight: 600; padding: 10px 18px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .status { color: var(--muted); font-size: 15px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .notice { border-left: 4px solid var(--beta); }
+  .notice p { margin: 0; }
+
+  label.f { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; }
+  textarea { width: 100%; font: inherit; font-size: 20px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line);
+             background: var(--card); color: var(--ink); resize: vertical; min-height: 64px; }
+  input[type=text], input[type=number], select { font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  input[type=number] { width: 76px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; }
+  .symbols { display: flex; flex-wrap: wrap; gap: 6px; }
+  .symbols button { width: 36px; height: 36px; font-size: 19px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+                    font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", sans-serif; }
+  .symbols button:hover { border-color: var(--accent); }
+  .grow { flex: 1 1 220px; }
+  .grow input { width: 100%; }
+  .hint { color: var(--muted); font-size: 13px; }
+
+  .stage { margin-top: 18px; background: #e6e7ec; border-radius: var(--radius); padding: 26px 18px; overflow-x: auto; text-align: center; }
+  @media (prefers-color-scheme: dark) { .stage { background: #2a2c33; } }
+  #preview { image-rendering: pixelated; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); max-width: none; vertical-align: middle; }
+  .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 10px; color: var(--muted); font-size: 14px; }
+  #error { color: var(--err); }
+  .printbar { position: sticky; bottom: 0; background: var(--bg); padding: 14px 0; margin-top: 8px; border-top: 1px solid var(--line); }
+  .printbar .btn.primary { font-size: 17px; padding: 11px 28px; }
+
+  h2 { font-size: 20px; margin: 34px 0 6px; }
+  ul.notes { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+  ul.notes li { margin: 4px 0; }
+  footer { color: var(--muted); font-size: 13px; padding: 26px 22px 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="../"><img src="../img/icon-256.png" alt="">LabelBench</a></nav>
+
+  <header>
+    <h1>Print from your browser<span class="badge">Beta</span></h1>
+    <p class="lede">For the <b>PT-N25BT</b> and <b>PT-P320BT</b>, in Chrome or Edge on Windows, Mac, Android or a Chromebook. Nothing to install. Other printers: use the <a href="../">Windows app</a>.</p>
+  </header>
+
+  <div class="card notice" id="unsupported" hidden>
+    <p><b>This browser can't connect to Bluetooth printers.</b> Open this page in Chrome or Edge on a computer, Android phone or Chromebook. Safari, Firefox and iPhones/iPads don't support it.</p>
+  </div>
+
+  <div class="card">
+    <div class="bar">
+      <button class="btn primary" id="connect" type="button">Connect printer</button>
+      <span class="status" id="status">Turn the printer on and close the P-touch app on your phone, then connect.</span>
+    </div>
+  </div>
+
+  <div class="card" id="editor">
+    <textarea id="text" rows="2" spellcheck="false" aria-label="Label text"></textarea>
+    <div class="row">
+      <label class="f">Font
+        <select id="font">
+          <option value="sans">Sans</option><option value="arial">Arial</option><option value="serif">Serif</option>
+          <option value="mono">Mono</option><option value="heavy">Heavy</option>
+        </select></label>
+      <label class="f">Size <input type="number" id="size" min="0" max="600" placeholder="fit"></label>
+      <label class="f">Align
+        <select id="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+      <label class="f">Frame
+        <select id="frame"><option value="none">None</option><option value="box">Box</option><option value="rounded">Rounded</option><option value="double">Double</option><option value="brackets">Brackets</option></select></label>
+    </div>
+    <div class="row">
+      <label class="f"><input type="checkbox" id="bold"> Bold</label>
+      <label class="f"><input type="checkbox" id="italic"> Italic</label>
+      <label class="f"><input type="checkbox" id="underline"> Underline</label>
+      <label class="f"><input type="checkbox" id="outline"> Outline</label>
+      <label class="f"><input type="checkbox" id="invert"> White on black</label>
+    </div>
+    <div class="row">
+      <label class="f">Symbol <input type="text" id="symbol" size="6" aria-label="Symbols before the text"></label>
+      <button class="btn" type="button" id="clear-symbol" style="padding:5px 10px">Clear</button>
+      <div class="symbols" id="symbols"></div>
+    </div>
+    <div class="row">
+      <label class="f grow">QR code <input type="text" id="qr" placeholder="Link or text (optional)"></label>
+      <label class="f">Copies <input type="number" id="copies" min="1" max="50" value="1"></label>
+    </div>
+    <div class="row">
+      <label class="f">Printer
+        <select id="model"></select></label>
+      <label class="f">Tape
+        <select id="tape"></select></label>
+      <span class="hint" id="untested" hidden>Not yet tested on a real printer: please <a href="https://github.com/Nickxmodz/LabelBench/issues/new/choose">tell us how it went</a>.</span>
+    </div>
+    <p class="hint" style="margin:12px 0 0">Tip: <code>{date}</code> and <code>{time}</code> insert today's date and time; with several copies, <code>{n}</code> numbers them (<code>{n:00}</code> gives 01, 02…).</p>
+
+    <div class="stage"><canvas id="preview" width="1" height="1" aria-label="Label preview"></canvas></div>
+    <div class="under"><span id="length"></span><span id="error"></span></div>
+  </div>
+
+  <div class="printbar">
+    <div class="bar">
+      <button class="btn primary" id="print" type="button" disabled>Print</button>
+      <span class="hint">The printer's loaded tape is used automatically.</span>
+    </div>
+  </div>
+
+  <h2>Good to know</h2>
+  <ul class="notes">
+    <li>The printer talks to one device at a time: close the P-touch app on your phone first.</li>
+    <li>On Windows, don't pair the printer in Bluetooth settings; if it's paired there, remove it and connect here instead.</li>
+    <li>Your design is remembered in this browser for next time.</li>
+    <li>Several copies print as one strip with dashed cut marks, which saves tape.</li>
+    <li>Want pictures, barcodes, batches from a list or other printers? Get the <a href="../">Windows app</a>.</li>
+  </ul>
+</div>
+
+<footer class="wrap">
+  LabelBench is an independent project, not made, endorsed or supported by Brother Industries, Ltd. Brother and P-touch are trademarks of Brother Industries, Ltd.
+  · © 2026 Nickxmodz · <a href="https://github.com/Nickxmodz/LabelBench/blob/master/LICENSE.md">PolyForm Noncommercial 1.0.0</a>
+</footer>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+<!-- GoatCounter -->
+<script data-goatcounter="https://bouldered.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
